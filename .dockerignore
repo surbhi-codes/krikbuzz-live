@@ -1,0 +1,11 @@
+*
+!package.json
+!package-lock.json
+!client/
+!client/**
+!public/
+!public/**
+!server/
+!server/**
+!scripts/
+!scripts/build.js
