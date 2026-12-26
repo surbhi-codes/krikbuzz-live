@@ -89,13 +89,13 @@ export function useLive() {
             render({ ...latest, ...state, balls })
             if (
               ball.wicket &&
-              localStorage.getItem('alerts') === 'on' &&
+              Number(localStorage.getItem('tabUntil')) > Date.now() &&
               globalThis.Notification?.permission === 'granted'
             )
               navigator.serviceWorker?.ready.then((reg) =>
                 reg.showNotification(
                   'Wicket · ' + ball.batting + ' ' + ball.score.runs + '/' + ball.score.wickets,
-                  { body: ball.commentary, icon: '/ball.svg' }
+                  { body: ball.commentary, icon: '/icon-192.png', tag: 'wicket-' + ball.seq }
                 )
               )
           }

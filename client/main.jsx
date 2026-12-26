@@ -13,27 +13,17 @@ import {
 import { Score, Feed } from './score.jsx'
 import { Predictions, Chat, Ask, Auth, Board, Dialog } from './fans.jsx'
 import { useLive, api } from './live.js'
+import { useAlerts } from './alerts.js'
 import './style.css'
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {})
 function App() {
   const { match: m, user, status, setUser } = useLive()
   const [modal, setModal] = useState(''),
     [tab, setTab] = useState('match')
-  const [alerts, setAlerts] = useState(localStorage.getItem('alerts') === 'on')
+  const { mode, busy, error, toggle } = useAlerts()
+  const alerts = mode !== 'off'
   const close = () => setModal(''),
     signIn = () => setModal('auth')
-  async function toggle() {
-    if (
-      !alerts &&
-      (!globalThis.Notification ||
-        !navigator.serviceWorker ||
-        (await Notification.requestPermission()) !== 'granted')
-    )
-      return setModal('denied')
-    localStorage.setItem('alerts', alerts ? 'off' : 'on')
-    setAlerts(!alerts)
-    close()
-  }
   function go(v) {
     if (v === 'board') return setModal(v)
     setTab(v)
@@ -125,15 +115,17 @@ function App() {
       )}
       {modal === 'alerts' && (
         <Dialog title="Wicket alerts" close={close}>
-          <p>Get a browser notification for each live wicket while this page is open.</p>
-          <button className="primary wide" onClick={toggle}>
-            {alerts ? 'Turn off' : 'Enable'} wicket alerts
+          <p role="status">
+            {mode === 'push'
+              ? 'Background alerts are on for 10 minutes. You can close this tab.'
+              : mode === 'tab'
+                ? 'Background push is unavailable. Alerts are on while the match is open.'
+                : 'Get wicket alerts for 10 minutes, even after closing this tab. If your browser can’t receive background alerts, keep the match open.'}
+          </p>
+          {error && <p role="alert">{error}</p>}
+          <button className="primary wide" disabled={busy} onClick={toggle}>
+            {busy ? 'Updating…' : alerts ? 'Turn off wicket alerts' : 'Enable wicket alerts'}
           </button>
-        </Dialog>
-      )}
-      {modal === 'denied' && (
-        <Dialog title="Alerts unavailable" close={close}>
-          <p>Check your browser’s notification permissions and try again in a supported browser.</p>
         </Dialog>
       )}
       {modal === 'account' && user && (
