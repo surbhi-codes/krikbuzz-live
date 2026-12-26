@@ -7,12 +7,14 @@ import {
   Sparkles,
   MessagesSquare,
   Mic,
+  Square,
   Trophy,
   X,
   ArrowRight,
   Info
 } from 'lucide-react'
 import { api } from './live.js'
+import { Speech, canRecord, startVoice } from './voice.js'
 export function Predictions({ user, signIn, m, help }) {
   const pick = m.pick
   const id = [pick.round, pick.innings, pick.over].join('/')
@@ -120,15 +122,19 @@ export function Predictions({ user, signIn, m, help }) {
     </section>
   )
 }
-const Speech = window.SpeechRecognition || window.webkitSpeechRecognition
-export function Ask() {
+export function Ask({ cloudVoice }) {
+  const cloud = cloudVoice && canRecord
+  const recording = useRef()
+  useEffect(() => () => recording.current?.cancel(), [])
   const [value, setValue] = useState(''),
     [reply, setReply] = useState(''),
     [busy, setBusy] = useState(false),
-    [mic, setMic] = useState(false)
+    [mic, setMic] = useState(''),
+    [heard, setHeard] = useState('')
   const input = useRef()
-  async function ask(question) {
+  async function ask(question, spoken = false) {
     if (!question.trim() || busy) return
+    setHeard(spoken ? question : '')
     setBusy(true)
     try {
       const result = await api('/ask', { question })
@@ -141,22 +147,23 @@ export function Ask() {
     }
   }
   function listen() {
-    try {
-      const rec = new Speech()
-      rec.lang = 'en-IN'
-      rec.onresult = (e) => {
-        const question = e.results[0][0].transcript
+    if (mic) return recording.current?.finish()
+    setReply('')
+    setHeard('')
+    setMic('Starting microphone…')
+    recording.current = startVoice(
+      cloud,
+      setMic,
+      (question) => {
+        setMic('')
         setValue(question)
-        ask(question)
+        ask(question, true)
+      },
+      (error) => {
+        setMic('')
+        setReply(error)
       }
-      rec.onerror = () => setReply('Voice input unavailable. Type your question below.')
-      rec.onend = () => setMic(false)
-      rec.start()
-      setMic(true)
-    } catch {
-      setMic(false)
-      setReply('Microphone unavailable. Type your question below.')
-    }
+    )
   }
   return (
     <section className="box side ask">
@@ -166,42 +173,61 @@ export function Ask() {
       </h2>
       <div className="suggest">
         {['Top scorer?', 'Run rate?', 'How many sixes?'].map((q) => (
-          <button key={q} disabled={busy} onClick={() => ask(q)}>
+          <button key={q} disabled={busy || !!mic} onClick={() => ask(q)}>
             {q}
           </button>
         ))}
       </div>
-      {(busy || reply) && <p role="status">{busy ? 'Checking the scorecard…' : reply}</p>}
+      {heard && <p>You asked “{heard}”</p>}
+      {(mic || busy || reply) && (
+        <p role="status">{mic || (busy ? 'Checking the scorecard…' : reply)}</p>
+      )}
       <form
         className="entry"
         onSubmit={(e) => {
           e.preventDefault()
-          ask(value)
+          if (!mic) ask(value)
         }}
       >
         <input
           ref={input}
           aria-label="Ask the match"
+          disabled={!!mic}
           placeholder={mic ? 'Listening…' : 'Ask about this match…'}
           maxLength={240}
           value={value}
           onChange={(e) => setValue(e.target.value)}
         />
-        {Speech && (
+        {(cloud || Speech) && (
           <button
             className="icon"
             type="button"
-            disabled={mic || busy}
+            disabled={busy || (!!mic && !mic.startsWith('Listening'))}
             onClick={listen}
-            aria-label="Voice question"
+            aria-label={mic ? 'Stop recording' : 'Voice question'}
           >
-            <Mic size={18} />
+            {mic ? <Square size={16} fill="currentColor" /> : <Mic size={18} />}
           </button>
         )}
-        <button className="send" disabled={busy} aria-label="Ask question">
+        <button className="send" disabled={busy || !!mic} aria-label="Ask question">
           <ArrowRight size={19} />
         </button>
       </form>
+      {cloud && (
+        <small>Voice sends up to 8 seconds of audio to Cloudflare for transcription.</small>
+      )}
+      {mic && (
+        <button
+          type="button"
+          className="link"
+          onClick={() => {
+            recording.current?.cancel()
+            setMic('')
+          }}
+        >
+          Cancel recording
+        </button>
+      )}
     </section>
   )
 }

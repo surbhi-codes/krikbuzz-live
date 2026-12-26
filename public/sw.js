@@ -1,7 +1,8 @@
-const version = 'krikbuzz-v3'
+const version = 'krikbuzz-v4'
 const shell = [
   '/',
   '/main.js',
+  '/mic.js',
   '/main.css',
   '/stadium.jpg',
   '/ball.svg',

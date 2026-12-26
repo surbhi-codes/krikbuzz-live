@@ -89,7 +89,7 @@ function App() {
             </div>
             <aside>
               <Predictions user={user} m={m} signIn={signIn} help={() => setModal('help')} />
-              <Ask />
+              <Ask cloudVoice={m.cloudVoice} />
               <Chat user={user} m={m} signIn={signIn} />
             </aside>
           </main>
