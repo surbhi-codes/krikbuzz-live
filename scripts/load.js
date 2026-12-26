@@ -32,22 +32,43 @@ async function sampleClock() {
 try {
   const before = await sampleClock()
   const { seq } = await fetch(base + '/api/matches/demo').then((r) => r.json())
+  // Check every sequence starting at connection time. Measure the same five
+  // live balls across all sockets only after all 50 have finished replay.
+  let ready = 0,
+    highest = seq,
+    firstLive = Infinity,
+    replayed = 0
+  const startup = []
   const clients = Array.from(
     { length: 50 },
     () =>
       new Promise((resolve, reject) => {
         const socket = new WebSocket(base.replace(/^http/, 'ws') + '/ws?matchId=demo&since=' + seq)
         sockets.push(socket)
-        let last = seq
+        let last = seq,
+          joined = false
         const timeout = setTimeout(() => reject(Error('Client timed out')), 30000)
         socket.on('error', reject)
         socket.on('message', (data) => {
           const b = JSON.parse(data)
-          if (b.type !== 'ball' || last >= seq + 5) return
+          if (b.type === 'snapshot' && !joined) {
+            if (b.state.seq !== last) return reject(Error('Replay did not reach snapshot'))
+            joined = true
+            if (++ready === 50) firstLive = highest + 1
+            return
+          }
+          if (b.type !== 'ball' || last >= firstLive + 4) return
           if (b.seq !== last + 1) return reject(Error('Sequence gap'))
           last = b.seq
+          highest = Math.max(highest, last)
+          if (!joined) replayed++
+          if (last < firstLive) {
+            startup.push(Date.now() - b.ts)
+            return
+          }
+          if (!joined || !b.state) return reject(Error('Expected a live event'))
           latencies.push(Date.now() - b.ts)
-          if (last === seq + 5) {
+          if (last === firstLive + 4) {
             clearTimeout(timeout)
             resolve()
           }
@@ -62,6 +83,10 @@ try {
   console.log({
     base,
     clients: 50,
+    first_live_seq: firstLive,
+    replayed_during_join: replayed,
+    startup_events: startup.length,
+    startup_max_age_upper_bound_ms: startup.length ? Math.max(...startup) - lower : null,
     deliveries: latencies.length,
     raw_p95_ms: latencies[237],
     raw_max_ms: latencies.at(-1),
