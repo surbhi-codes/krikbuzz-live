@@ -13,3 +13,21 @@ test-results/
 .wrangler/
 .dev.vars
 .dev.vars.*
+# Local signing keys, credentials and database exports
+*.pem
+*.key
+*.p12
+*.pfx
+*.jwk
+*.jwk.json
+*.db
+*.db-*
+*.sql
+*.env
+*.env.local
+.npmrc
+secrets/
+secrets*.json
+credentials*.json
+*.har
+*.tsbuildinfo
