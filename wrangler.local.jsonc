@@ -1,0 +1,37 @@
+{
+  "name": "krikbuzz-local-test",
+  "main": "cloud/worker.js",
+  "compatibility_date": "2026-05-01",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*",
+      "/ws"
+    ]
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "MATCH",
+        "class_name": "Match"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "Match"
+      ]
+    }
+  ],
+  "vars": {
+    "AI_MODEL": "@cf/ibm-granite/granite-4.0-h-micro"
+  }
+}

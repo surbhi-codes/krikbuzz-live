@@ -11,7 +11,26 @@ if (app) {
 const base = process.argv[2] || 'http://127.0.0.1:' + app.server.address().port
 const sockets = [],
   latencies = []
+// At the instant the server stamped the response, our local time lay between
+// the start and end of the request. Use a conservative bound, not half the RTT.
+async function sampleClock() {
+  let low = -Infinity,
+    high = Infinity
+  for (let i = 0; i < 6; i++) {
+    const start = Date.now()
+    const response = await fetch(base + '/api/health', { cache: 'no-store' })
+    const end = Date.now()
+    assert.deepEqual(await response.json(), { status: 'ok' })
+    const stamp = Number(response.headers.get('X-Match-Time'))
+    assert.ok(stamp > 0, 'Missing clock measurement')
+    low = Math.max(low, start - stamp)
+    high = Math.min(high, end - stamp)
+  }
+  assert.ok(low <= high, 'Unstable clock during calibration')
+  return { low, high }
+}
 try {
+  const before = await sampleClock()
   const { seq } = await fetch(base + '/api/matches/demo').then((r) => r.json())
   const clients = Array.from(
     { length: 50 },
@@ -36,16 +55,24 @@ try {
       })
   )
   await Promise.all(clients)
+  const after = await sampleClock()
+  const lower = Math.min(before.low, after.low),
+    upper = Math.max(before.high, after.high)
   latencies.sort((a, b) => a - b)
   console.log({
     base,
     clients: 50,
     deliveries: latencies.length,
-    p95_ms: latencies[237],
-    max_ms: latencies.at(-1)
+    raw_p95_ms: latencies[237],
+    raw_max_ms: latencies.at(-1),
+    clock_offset_range_ms: [lower, upper],
+    max_delay_upper_bound_ms: latencies.at(-1) - lower
   })
   assert.equal(latencies.length, 250)
-  assert.ok(latencies[0] >= 0 && latencies.at(-1) < 1000, 'Check latency and clock sync')
+  assert.ok(
+    latencies[0] >= lower && latencies.at(-1) - lower < 1000,
+    'Check network latency and clock sync'
+  )
 } finally {
   for (const socket of sockets) socket.terminate()
   await app?.close()

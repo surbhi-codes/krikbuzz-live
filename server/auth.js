@@ -19,7 +19,7 @@ export function throttle(max, period) {
     windows.set(key, times)
     if (windows.size > 1000)
       for (const [k, v] of windows) if (now - v.at(-1) >= period) windows.delete(k)
-    next()
+    return next()
   }
 }
 export async function auth(app, sql, env) {
@@ -75,11 +75,11 @@ export async function auth(app, sql, env) {
         'SELECT users.id,name,role,email FROM users JOIN sessions ON users.id=userId WHERE digest=? AND expires>?'
       ).get(req.digest, Date.now())
     }
-    next()
+    return next()
   }
   function required(req, res, next) {
     if (!req.user) return fail(res, 401, 'Sign in to continue.')
-    next()
+    return next()
   }
   app.use('/api', identify)
   app.post('/api/auth/logout', required, (req, res) => {
