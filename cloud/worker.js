@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers'
 import { createAI, lines } from '../server/ai.js'
 import { recap } from '../server/cricket.js'
 import { cloudStore } from './storage.js'
+import { createPush } from '../server/push.js'
 import { cursorOf, makeRouter } from './routes.js'
 
 // Leave scheduling headroom under the three-second delivery requirement.
@@ -27,10 +28,12 @@ export class Match extends DurableObject {
     this.choices = new Map()
     this.ai = createAI(null, env.AI_MODEL, null, 5000, env.AI)
     this.store = cloudStore(ctx.storage)
+    this.push = createPush(this.store.sql, env)
     ctx.blockConcurrencyWhile(async () => {
       this.handle = await makeRouter({
         env,
         ai: this.ai,
+        push: this.push,
         store: this.store,
         tick: () => this.tick(),
         room: this
@@ -66,6 +69,8 @@ export class Match extends DurableObject {
     })
     const s = this.store.state
     this.broadcast({ ...b, state: s })
+    if (b.wicket)
+      this.ctx.waitUntil(this.push.notify(b).catch(() => console.warn('Push unavailable')))
     if (b.overComplete || b.inningsEnd)
       this.broadcast({ type: 'leaderboard', leaderboard: this.store.board() })
     if (this.ai.status().configured) {

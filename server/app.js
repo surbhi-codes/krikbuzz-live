@@ -6,6 +6,7 @@ import { installRoutes } from './routes.js'
 import { fail } from './auth.js'
 import { hub, parseCursor } from './hub.js'
 import { createAI } from './ai.js'
+import { createPush } from './push.js'
 
 export async function createApp({
   env = {},
@@ -20,11 +21,13 @@ export async function createApp({
   const app = express()
   const server = createServer(app)
   const room = hub(server, store)
+  const push = createPush(sql, env)
   let closed = false
   function tick(outcome) {
     const ball = store.tick(outcome)
     const finished = ball.inningsEnd ? store.state : null
     room.broadcast({ ...ball, state: store.state })
+    if (ball.wicket) push.notify(ball).catch(() => console.warn('Push unavailable'))
     if (ball.overComplete || ball.inningsEnd)
       room.broadcast({ type: 'leaderboard', leaderboard: store.board() })
     // The event has already been sent. A later patch only changes the line of text.
@@ -64,7 +67,7 @@ export async function createApp({
     res.set('X-Match-Time', String(Date.now())).json({ status: 'ok' })
   )
   const api = express.Router({ mergeParams: true })
-  await installRoutes({ app, api, env, store, ai, tick, room })
+  await installRoutes({ app, api, env, store, ai, tick, room, push })
   app.use(
     '/api/matches/:id',
     (req, res, next) => (req.params.id === 'demo' ? next() : fail(res, 404, 'Unknown match.')),

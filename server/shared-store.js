@@ -7,6 +7,7 @@ export const schema = `    CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY K
       PRIMARY KEY(match,round,innings,over,userId));
     CREATE TABLE IF NOT EXISTS chat(id INTEGER PRIMARY KEY,match TEXT,userId INTEGER REFERENCES users,text TEXT,ts INTEGER);
     CREATE INDEX IF NOT EXISTS by_match ON chat(match,id);
+    CREATE TABLE IF NOT EXISTS push_subscriptions(endpoint TEXT PRIMARY KEY,auth TEXT,p256dh TEXT,expires INTEGER);
 `
 export const opening =
   '1 0 4 2 1 0 0 1 6 0 1 1 Wd 2 0 1 4 1 W 0 4 1 1 0 2 1 1 4 0 0 1 6 0 4 1 1 2 0 1 0 4 W 1 2 0 6'.split(

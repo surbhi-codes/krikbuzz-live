@@ -59,7 +59,10 @@ export async function makeRouter(runtime) {
     if (!route) return fail('Unknown endpoint.', 404)
     const req = {
       ip: request.headers.get('CF-Connecting-IP') || 'local',
-      headers: { authorization: request.headers.get('Authorization') }
+      headers: {
+        authorization: request.headers.get('Authorization'),
+        'content-type': request.headers.get('Content-Type')
+      }
     }
     if (request.method === 'POST') {
       if (+request.headers.get('content-length') > 8192) return fail('Body too large.', 413)

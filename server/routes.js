@@ -2,7 +2,7 @@ import { auth, throttle, fail } from './auth.js'
 import { nextPick, teams, buckets } from './cricket.js'
 
 // Route handlers are shared by Express and the Cloudflare match object.
-export async function installRoutes({ app, api, env, store, ai, tick, room }) {
+export async function installRoutes({ app, api, env, store, ai, tick, room, push }) {
   const { sql } = store
   const required = await auth(app, sql, env)
   const match = () => ({
@@ -14,6 +14,16 @@ export async function installRoutes({ app, api, env, store, ai, tick, room }) {
     ...store.state
   })
   app.get('/api/matches', (req, res) => res.json({ matches: [match()] }))
+  api.get('/push', (req, res) => res.json({ publicKey: push.publicKey }))
+  for (const action of ['subscribe', 'unsubscribe']) {
+    api.post('/push/' + action, throttle(10, 60000), async (req, res) => {
+      if (!/^application\/json(?:;|$)/i.test(req.headers['content-type']))
+        return fail(res, 415, 'Send JSON.')
+      const result = await push.update(req.body, action === 'subscribe')
+      if (result.error) return fail(res, result.status, result.error)
+      res.json(result)
+    })
+  }
   api.get('/', (req, res) =>
     res.json({
       ...match(),
