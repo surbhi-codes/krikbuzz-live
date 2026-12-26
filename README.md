@@ -2,7 +2,7 @@
 
 [Open the live match](https://krikbuzz-live.matchdesk-42156e.workers.dev/) · [Check API health](https://krikbuzz-live.matchdesk-42156e.workers.dev/api/health)
 
-Follow a simulated India–Australia T20, predict the next over, chat and ask questions about the scorecard. The `demo` match targets one ball every 1.5 seconds on Cloudflare and every 2.4 seconds in the standalone Node version. It loops across rounds and retains the delivery sequence, fans and rankings.
+Follow a simulated India–Australia T20, predict the next over, chat and ask questions about the scorecard. The `demo` match targets one ball every 2.5 seconds on Cloudflare and local Node. Six deliveries take about 15 seconds. Wides and no-balls can extend an over. It loops across rounds and retains the delivery sequence, fans and rankings.
 
 [Architecture and trade-offs](ARCHITECTURE.md) · [Learn and rehearse](INTERVIEW.md) · [Deployment and submission](DEPLOY.md)
 
@@ -43,7 +43,7 @@ The model chooses among fact-checked commentary options, classifies questions an
 | `npm.cmd test` | Cricket rules, persistence, auth, replay, chat, predictions, AI guardrails and slow inference |
 | `npm.cmd run check:history` | Scan staged files and reachable commits for common private paths and credential patterns. Review the diff separately |
 | `npm.cmd run browser` | Builds and exercises an isolated browser at four widths. Uses Edge on Windows, Playwright Chromium elsewhere |
-| `npm.cmd run load` | Creates a temporary local server. Checks ordered catch-up, then measures five shared live balls across 50 clients |
+| `npm.cmd run load` | Creates a temporary local server. Checks ordered catch-up, the gaps between five shared live balls and delivery delay across 50 clients |
 | `npm.cmd run load -- https://YOUR-HOST` | Same test against your own live host. Use synchronized clocks and no trailing slash |
 
 Browser tests save screenshots under `.cache/`. For non-Windows browser testing, install the Playwright Chromium binary with `npx playwright install chromium`. Offline mode needs one successful online load on localhost or HTTPS. Leave the server running during a demo.

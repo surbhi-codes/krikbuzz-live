@@ -2,8 +2,9 @@ import { WebSocket } from 'ws'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { createApp } from '../server/app.js'
+import { ballIntervalMs } from '../server/simulator.js'
 
-const app = process.argv[2] ? null : await createApp({ interval: 2400, seed: true })
+const app = process.argv[2] ? null : await createApp({ interval: ballIntervalMs, seed: true })
 if (app) {
   app.server.listen(0, '127.0.0.1')
   await once(app.server, 'listening')
@@ -39,6 +40,7 @@ try {
     firstLive = Infinity,
     replayed = 0
   const startup = []
+  const timestamps = new Map()
   const clients = Array.from(
     { length: 50 },
     () =>
@@ -67,6 +69,9 @@ try {
             return
           }
           if (!joined || !b.state) return reject(Error('Expected a live event'))
+          if (timestamps.has(b.seq) && timestamps.get(b.seq) !== b.ts)
+            return reject(Error('Delivery timestamps differed across fans'))
+          timestamps.set(b.seq, b.ts)
           latencies.push(Date.now() - b.ts)
           if (last === firstLive + 4) {
             clearTimeout(timeout)
@@ -80,10 +85,15 @@ try {
   const lower = Math.min(before.low, after.low),
     upper = Math.max(before.high, after.high)
   latencies.sort((a, b) => a - b)
+  const gaps = Array.from(
+    { length: 4 },
+    (_, i) => timestamps.get(firstLive + i + 1) - timestamps.get(firstLive + i)
+  )
   console.log({
     base,
     clients: 50,
     first_live_seq: firstLive,
+    ball_intervals_ms: gaps,
     replayed_during_join: replayed,
     startup_events: startup.length,
     startup_max_age_upper_bound_ms: startup.length ? Math.max(...startup) - lower : null,
@@ -94,6 +104,10 @@ try {
     max_delay_upper_bound_ms: latencies.at(-1) - lower
   })
   assert.equal(latencies.length, 250)
+  assert.ok(
+    gaps.every((gap) => gap >= ballIntervalMs - 50 && gap <= 3000),
+    'Check simulator timing against the 2.5-second target and 3-second limit'
+  )
   assert.ok(
     latencies[0] >= lower && latencies.at(-1) - lower < 1000,
     'Check network latency and clock sync'

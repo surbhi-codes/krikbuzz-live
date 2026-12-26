@@ -1,7 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { initial, deliver, points, nextPick } from '../server/cricket.js'
+import { ballIntervalMs, seedOpening } from '../server/simulator.js'
 const play = (...xs) => xs.reduce((s, x) => deliver(s, x).state, initial())
+test('demo clock spaces deliveries by 2.5 seconds and gives a normal over 15 seconds', () => {
+  const now = 1_800_000_000_000
+  const times = []
+  seedOpening((_, ts) => times.push(ts), now)
+  assert.equal(ballIntervalMs, 2500)
+  assert.equal(times.at(-1), now)
+  for (let i = 1; i < times.length; i++) assert.equal(times[i] - times[i - 1], 2500)
+  assert.equal(times[6] - times[0], 15000)
+})
 test('extras are sequenced and close betting even before a legal ball', () => {
   const s = play('Wd', 'Nb')
   assert.deepEqual([s.seq, s.runs, s.overs, s.runRate, nextPick(s).over], [2, 2, '0.0', 0, 2])

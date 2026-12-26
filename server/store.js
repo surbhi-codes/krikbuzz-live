@@ -2,7 +2,8 @@ import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { initial, deliver, outcomes } from './cricket.js'
-import { schema, opening, sharedStore } from './shared-store.js'
+import { schema, sharedStore } from './shared-store.js'
+import { seedOpening } from './simulator.js'
 import { lines } from './ai.js'
 
 export function openStore(file, seed) {
@@ -50,9 +51,7 @@ export function openStore(file, seed) {
     state = next
     return true
   }
-  if (!state.seq && seed) {
-    opening.forEach((x, i) => tick(x, Date.now() - (opening.length - i) * 2400))
-  }
+  if (!state.seq && seed) seedOpening(tick)
   return {
     db,
     sql,

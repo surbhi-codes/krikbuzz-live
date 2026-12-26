@@ -2,7 +2,7 @@
 
 Use simple English. Explain what the code actually does. If you have not tested something, say so. Your screenshot says the interview starts from the three lines you submit. Practise those last.
 
-**Important deployment update.** The local Node version below uses a 2.4-second timer. The [public app](https://krikbuzz-live.matchdesk-42156e.workers.dev/) runs on Cloudflare Workers. One Durable Object owns the 1.5-second clock, persistent SQLite pages and socket list. A 12-second alarm helps recover the timer. Every ball is saved, with a score checkpoint every 32 deliveries and at each innings end. A restart replays the tail after that checkpoint. IBM Granite on Workers AI selects vetted wording, classifies fan questions and moderates chat. Wording choices are reused by outcome for 15 minutes. Cloudflare does not need the local Node process or your laptop. Read [the cloud runtime](cloud/worker.js) and [cloud storage](cloud/storage.js) before describing the public build.
+**Important deployment update.** The local Node version below uses a 2.5-second timer. The [public app](https://krikbuzz-live.matchdesk-42156e.workers.dev/) runs on Cloudflare Workers. One Durable Object owns the 2.5-second clock, persistent SQLite pages and socket list. A 12-second alarm helps recover the timer. Every ball is saved, with a score checkpoint every 32 deliveries and at each innings end. A restart replays the tail after that checkpoint. IBM Granite on Workers AI selects vetted wording, classifies fan questions and moderates chat. Wording choices are reused by outcome for 15 minutes. Cloudflare does not need the local Node process or your laptop. Read [the cloud runtime](cloud/worker.js) and [cloud storage](cloud/storage.js) before describing the public build.
 
 ## Step 1 · Run it and draw the journey of a ball
 
@@ -14,7 +14,9 @@ Read [the entry point](server/index.js), then find `tick` in [app.js](server/app
                                                         ↓
                                               React updates the score
 
-**Say it aloud.** Every 2.4 seconds my server creates a ball. I calculate the new score, save the ball and score together, then send the result to connected fans. The server keeps going even when no fan is watching.
+**Say it aloud.** Every 2.5 seconds my server creates a ball. I calculate the new score, save the ball and score together, then send the result to connected fans. The server keeps going even when no fan is watching.
+
+**Why 2.5 seconds?** The brief allows up to three seconds between simulated balls. A six-delivery over gives fans about 15 seconds to predict the next over. Extras can extend that window. The one-second requirement is separate. It measures how quickly every connected fan receives each new delivery.
 
 **Try this.** Stop the server with Ctrl+C, start it again, and compare the last sequence. It should continue from the database.
 

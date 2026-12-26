@@ -59,7 +59,7 @@ git push -u origin HEAD:main
 
 3. Choose an always-on Docker web service or a VM that supports WebSocket upgrades and a persistent volume. Confirm the plan's cost, memory, uptime and disk retention first. The service must stay running when your laptop is off. Static-only hosting cannot run the timer or WebSocket hub.
 4. Deploy the repository root with the provided Dockerfile. Run one instance. Mount a writable persistent volume at `/data`. The image runs as user `node`, so ensure that user can write there. Use the host's assigned PORT or 3000. Set health path `/api/health`. Enable HTTPS, secure WebSockets and forwarding of the upgrade headers.
-5. Use the host's secret settings for `AI_BASE_URL`, `AI_MODEL` and `AI_API_KEY`. Use a compatible provider and check quota and data handling before enabling it. The hosted server cannot use Ollama on your laptop. The demo produces about 36,000 live balls per day, so per-ball model calls can cost money. Check daily pricing and limits before deploying. Keep admin secrets private. Omit them if no admin login is needed.
+5. Use the host's secret settings for `AI_BASE_URL`, `AI_MODEL` and `AI_API_KEY`. Use a compatible provider and check quota and data handling before enabling it. The hosted server cannot use Ollama on your laptop. The demo produces about 34,560 live balls per day, so per-ball model calls can cost money. Check daily pricing and limits before deploying. Keep admin secrets private. Omit them if no admin login is needed.
 6. Check logs for model failures. Review the site's cookie-free bearer flow, browser permissions and privacy behaviour. Set alerts for service downtime, disk capacity and AI cost.
 
 Optional local container test on a machine with Docker installed, using a dedicated non-public environment file named `.env.docker` with hosted AI settings.
@@ -89,7 +89,7 @@ Next I would split the WebSocket load across servers and use a durable shared ev
 
 ## Local evidence from development
 
-- 17 automated tests passed, including push encryption, subscription expiry and voice limits. Browser checks covered widths of 320, 390, 900 and 1440 pixels, signup, a pick, chat, Q&A, offline reload and recovery.
+- 18 automated tests passed, including the 2.5-second simulator clock, push encryption, subscription expiry and voice limits. Browser checks covered widths of 320, 390, 900 and 1440 pixels, signup, a pick, chat, Q&A, offline reload and recovery.
 - After the bonus deployment, 50 live clients received 250 ordered events. The raw maximum was 1,722 ms. Six health checks before and after the run bounded the client clock lead at 1,591–1,685 ms, giving a conservative maximum delivery delay of 131 ms. Results vary with network conditions.
 - After fixing the push provider request, one run including connection setup exceeded the target (1,090 ms raw maximum, 1,156 ms upper bound). The same test then passed at 180 ms upper bound. Those runs did not distinguish replay from live delivery, so the cause of the outlier is unknown.
 - The revised test checks every sequence from the initial cursor, reports startup events separately, and times five shared balls after all sockets have joined. On the hosted app, balls 13088–13092 reached all 50 clients in order. No startup events were observed. Maximum raw delay was 154 ms with a clock offset range of −75 to 27 ms, giving an upper bound of 229 ms.

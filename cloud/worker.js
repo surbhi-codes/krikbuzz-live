@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers'
+import { ballIntervalMs } from '../server/simulator.js'
 import { createAI, lines } from '../server/ai.js'
 import { recap } from '../server/cricket.js'
 import { cloudStore } from './storage.js'
@@ -6,8 +7,6 @@ import { createPush } from '../server/push.js'
 import { voiceHandler } from './voice.js'
 import { cursorOf, makeRouter } from './routes.js'
 
-// Leave scheduling headroom under the three-second delivery requirement.
-const period = 1500
 export default {
   fetch(request, env) {
     const url = new URL(request.url)
@@ -47,13 +46,13 @@ export class Match extends DurableObject {
 
   schedule() {
     clearTimeout(this.timer)
-    const remaining = this.store.state.last.ts + period - Date.now()
+    const remaining = this.store.state.last.ts + ballIntervalMs - Date.now()
     this.timer = setTimeout(() => this.advance(), Math.max(1, remaining))
   }
 
   advance() {
     // Timer and alarm may wake together. Only advance a delivery once.
-    if (Date.now() - this.store.state.last.ts >= period) this.tick()
+    if (Date.now() - this.store.state.last.ts >= ballIntervalMs) this.tick()
     this.schedule()
   }
 

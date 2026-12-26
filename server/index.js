@@ -1,4 +1,5 @@
 import { createApp } from './app.js'
+import { ballIntervalMs } from './simulator.js'
 const env = process.env
 const local = env.NODE_ENV !== 'production'
 if (local && env.AI_BASE_URL === undefined) {
@@ -8,7 +9,7 @@ if (local && env.AI_BASE_URL === undefined) {
 const { server, close } = await createApp({
   env,
   file: env.DB_PATH || 'data/krikbuzz.sqlite',
-  interval: 2400,
+  interval: ballIntervalMs,
   seed: true
 })
 const port = Number(env.PORT || 3000)

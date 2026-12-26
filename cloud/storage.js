@@ -1,4 +1,5 @@
-import { opening, schema, sharedStore } from '../server/shared-store.js'
+import { schema, sharedStore } from '../server/shared-store.js'
+import { seedOpening } from '../server/simulator.js'
 import { deliver, initial, outcomes } from '../server/cricket.js'
 import { lines } from '../server/ai.js'
 
@@ -119,10 +120,7 @@ export function cloudStore(storage) {
     state = next
     return expand(ball.seq, values)
   }
-  if (!state.seq) {
-    const start = Date.now() - opening.length * 2400
-    opening.forEach((outcome, i) => tick(outcome, start + i * 2400))
-  }
+  if (!state.seq) seedOpening(tick)
   return {
     sql,
     board,
