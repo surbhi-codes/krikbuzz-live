@@ -35,7 +35,7 @@ test('deliver an encrypted wicket once per device and drop stale subscriptions',
   assert.equal(requests.length, 1)
   const req = requests[0]
   assert.equal(req.url, sub.endpoint)
-  assert.equal(req.redirect, 'error')
+  assert.equal(req.redirect, 'manual')
   assert.equal(req.headers.get('content-encoding'), 'aes128gcm')
   assert.match(req.headers.get('authorization'), /^vapid /i)
   assert.ok(Buffer.from(req.body).length > 100)

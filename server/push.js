@@ -96,7 +96,8 @@ export function createPush(sql, env, send = fetch) {
             method: 'POST',
             headers,
             body: request.body,
-            redirect: 'error',
+            // Workers supports manual on this compatibility date. Treat 3xx as a failed send.
+            redirect: 'manual',
             signal: AbortSignal.timeout(5000)
           })
           if ([404, 410].includes(response.status)) remove(endpoint, auth)
