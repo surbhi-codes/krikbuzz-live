@@ -21,7 +21,7 @@ Open http://localhost:3000. Press Ctrl+C to stop. After frontend edits, run the 
 
 Run `npm.cmd run cloud:dev` to test the Worker at http://127.0.0.1:8787 with a separate local SQLite database and rules-only AI. Run `npm.cmd run cloud:check` to validate the production bundle without publishing it. The cloud configuration connects to IBM Granite 4.0 H Micro using the built-in Workers AI binding. There is no API key in the browser or repository. Each delivery type reuses its model-selected wording for 15 minutes. Names, runs and wickets come from the actual event.
 
-The deployed app sends fan questions, chat messages and match facts to Workers AI. Public chat is stored in the match database. Avoid posting personal information. Standalone accounts and private local data do not migrate to the hosted match.
+The deployed app sends fan questions, chat messages and match facts to Workers AI. Voice questions also send a short microphone recording when you choose the mic. The app stores public chat and does not save recordings. Avoid posting personal information. Standalone accounts and private local data do not migrate to the hosted match.
 
 ### Test logins
 
@@ -41,8 +41,9 @@ The model chooses among fact-checked commentary options, classifies questions an
 | Command | What it checks |
 |---|---|
 | `npm.cmd test` | Cricket rules, persistence, auth, replay, chat, predictions, AI guardrails and slow inference |
+| `npm.cmd run check:history` | Scan staged files and reachable commits for common private paths and credential patterns. Review the diff separately |
 | `npm.cmd run browser` | Builds and exercises an isolated browser at four widths. Uses Edge on Windows, Playwright Chromium elsewhere |
-| `npm.cmd run load` | Creates a temporary local server. Verifies five consecutive balls per client for 50 simultaneous clients and checks maximum delay |
+| `npm.cmd run load` | Creates a temporary local server. Checks ordered catch-up, then measures five shared live balls across 50 clients |
 | `npm.cmd run load -- https://YOUR-HOST` | Same test against your own live host. Use synchronized clocks and no trailing slash |
 
 Browser tests save screenshots under `.cache/`. For non-Windows browser testing, install the Playwright Chromium binary with `npx playwright install chromium`. Offline mode needs one successful online load on localhost or HTTPS. Leave the server running during a demo.
@@ -70,12 +71,23 @@ Send JSON. For authenticated calls use `Authorization: Bearer <token>`. All matc
 | GET /api/matches/:id/chat | Recent messages |
 | POST /api/matches/:id/ask | Send question up to 240 characters. Returns answer, source and seq |
 | POST /api/matches/:id/simulate | Admin only. Generates one additional delivery |
+| GET /api/matches/demo/push | Public application key for browser subscriptions |
+| POST /api/matches/demo/push/subscribe or /push/unsubscribe | Browser PushSubscription JSON. Returns expiry in milliseconds or zero on removal |
+| POST /api/matches/demo/voice | Hosted app only. Mono 16 kHz signed PCM16 with application/octet-stream. Returns a question for the regular Ask route |
 
 ## Feature status
 
-The local app implements M1–M7 with the constraints described above and in the architecture notes. Scorecard includes a three-highlight recap after an innings. A service worker caches the shell and the browser keeps a last-known public score. Voice input appears in compatible browsers. Wicket alerts require permission and an open connected page. Closed-app Web Push and multi-instance Redis are not implemented. The simulation simplifies cricket rules. The UI shows recent deliveries. REST provides complete history. Browser permission prompts and hosted provider availability require separate checks on the target device.
+M1–M7 are implemented with the limitations in [the architecture notes](ARCHITECTURE.md). G2 adds three highlights after an innings. G1 (two instances with Redis) is out of scope. The simulation simplifies cricket rules. The UI shows recent deliveries and REST provides complete history.
+
+### Try the three bonus features
+
+1. **Offline scorecard.** Open the match online once. Wait for Live, disconnect, reload and open Scorecard. Both tables show the last saved public score with its timestamp. Reconnect to resume.
+2. **Voice Ask.** In Ask AI tap the microphone, allow it, say “Who is the top scorer?” and tap stop. The hosted app uses Whisper on Workers AI for up to eight seconds. Check the displayed transcript and answer. Cancel discards the clip before sending if still recording. Local Node uses browser speech recognition where supported. Typed questions work without the microphone.
+3. **Wicket push.** Tap the bell and enable notifications. Check the displayed mode. Background mode works with the match tab closed. Leave the browser running and wait for a simulated wicket. Tap the bell again to disable. Alerts expire after ten minutes because the demo loops continuously. If the browser cannot subscribe, the dialog explains that alerts need an open tab. For local Node, run `npm.cmd run push:keys` once and restart. Keep the generated `.env.push` private.
 
 ## AI usage log
+
+- Codex helped implement Web Push, offline caching, voice controls and regression tests. Cloudflare Whisper transcribes audio. The regular scorecard question handler supplies the answer.
 
 - Codex helped design and implement the server, React interface, tests, build and documentation. It also ran local checks. Review the code and record your own changes and test results before submission.
 - Image generation created the fictional night stadium background. It is not an actual photo from the venue.

@@ -65,7 +65,13 @@ The provider speaks an OpenAI-compatible chat completions protocol. The server r
 
 Questions are restricted to a small English vocabulary and supported intents for the current innings. Model classification is checked against the supported patterns. The scorecard supplies every number. Unsupported questions receive a refusal. Narrow rules can reject a valid paraphrase or misinterpret a question. The chat filter runs before model classification and publication. If the model fails, only the local filter remains. This is a demo availability trade-off. Moderation can miss disguised abuse. In production add review, multilingual evaluation and stronger fail-closed handling.
 
-Only chat text, questions or cricket facts go to a configured provider. Never send credentials in questions or chat. Auth uses server-side sessions, random tokens and role lookups. The client keeps its bearer token in session storage. Only public score data goes to the offline cache.
+The model receives chat text, questions or cricket facts. Opt-in voice input also sends audio for transcription. Never send credentials in questions or chat. Auth uses server-side sessions, random tokens and role lookups. The client keeps its bearer token in session storage. Only public score data goes to the offline cache.
+
+## Three bonus paths
+
+- **Offline.** The service worker caches a fixed list of interface files. The page saves the latest public match state separately, removing chat, leaderboard and user data. API responses never enter the shell cache. Offline status includes the last ball time.
+- **Voice.** The hosted page samples mono audio at 16 kHz. The Worker accepts up to 256,000 bytes of PCM16 and constructs the WAV header itself. Whisper supplies only a transcript. The normal Ask handler still validates intent and reads the score. SQLite stores daily request counts, capped at 100 per UTC day. An in-memory cooldown limits repeated requests from the same address. The app does not persist the audio.
+- **Web Push.** A device opts in with a browser subscription. SQLite keeps the endpoint, subscriber keys and expiry for ten minutes. The service checks the push provider host and rejects redirects. On a wicket it broadcasts the ball first, then signs and encrypts separate requests in the background with up to four concurrent sends. A 404 or 410 removes a stale subscription. Each wicket also clears expired rows. The service worker displays notifications and handles clicks without an open match tab. This demo caps background subscriptions at 40 to limit outbound work. Fans beyond capacity can still use open-tab alerts. Push delivery is best effort and replay never triggers past wickets.
 
 ## What changes at 100,000 fans
 

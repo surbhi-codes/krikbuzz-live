@@ -108,3 +108,11 @@ Close this file. Give yourself one minute per question. Score each answer 0 if m
 10. What did AI help you write, what did you change yourself, and how did you verify it?
 
 For question 10, describe your own work truthfully. AI helped generate this implementation and guide. Before signing the competition declaration, trace the code, change a feature yourself, add a test, and check whether you can explain the change without help.
+
+## Bonus questions
+
+**How does the bell work after the tab closes?** The browser gives the server a subscription when the fan opts in. A wicket triggers an encrypted push after the live score is sent. The browser can wake the service worker to display it. The app shows when only open-tab alerts are available. Try tracing [the server](server/push.js) and [the service worker](public/sw.js).
+
+**Can Whisper invent the score?** Its job is to turn speech into text. The page shows the transcript and sends it to the same Ask endpoint used by the keyboard. The stored scorecard supplies the numbers. Speech recognition can still misunderstand the question.
+
+**Why is the offline score safe to show?** It is a copy of the last public score with a timestamp. The app marks it offline, excludes user details and chat, and reconnects when the network returns. It cannot see new deliveries until it reconnects.

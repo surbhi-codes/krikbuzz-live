@@ -13,7 +13,7 @@ The hosted demo is [Krikbuzz Live](https://krikbuzz-live.matchdesk-42156e.worker
 | M5 · Chat | Local cloud emulator verified five allowed attempts in ten seconds and 429 on the sixth, plus 422 for abuse. The hosted AI classified synthetic cheering and abuse correctly in a separate check. No public chat messages were posted during validation. |
 | M6 · AI | The hosted answer to "Who is the top scorer?" used the model and scorecard. A future result was refused. The first 237 post-seed events had model-selected lines when checked. Reusing a verified template choice is distinct from issuing 237 inference requests. |
 | M7 · UX | Fresh mobile browser session received live updates, reloaded offline, displayed both scorecard tables and reconnected. |
-| Optional | Verified a hosted innings recap with three model-prioritized highlights. Offline scorecard passed. Voice and open-tab notifications depend on device permissions. Two-server Redis and closed-app Web Push are absent. |
+| Optional | Verified a hosted three-highlight innings recap and both offline scorecard tables. The hosted mic transcribed a synthetic “Who is the top scorer?” and the answer used model+scorecard. After the match tab closed, the Edge service worker received a push for sequence 13061. Match history confirmed that wicket. Opt-out returned HTTP 200. Redis is omitted. |
 
 These checks are samples. They do not establish future uptime or the organizer's score. Recheck the live link before locking the submission.
 
@@ -26,6 +26,12 @@ These checks are samples. They do not establish future uptime or the organizer's
 5. Keep the service deployed and the account active through January 31, 2027. Check daily request counts, duration, rows read, rows written, storage and AI usage. Free limits are shared across the account. This plan has no uptime guarantee. If an alarm is interrupted, check the match sequence and logs. Never delete the Durable Object or rename the binding to fix an outage.
 
 See [Durable Object quotas](https://developers.cloudflare.com/durable-objects/platform/pricing/), [alarm behaviour](https://developers.cloudflare.com/durable-objects/api/alarms/) and [AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/).
+
+### Bonus configuration and free limits
+
+For a fresh installation, run `npm.cmd run push:keys` once. The command creates an ignored file named `.env.push`. Keep it separate from all other secrets and use `npm.cmd run build` followed by `npx.cmd wrangler deploy --secrets-file .env.push` for the first push-enabled deployment. The existing deployment already has its signing secret. Replacing it would require browsers to subscribe again. For your own host, set VAPID_CONTACT to a valid HTTPS contact page or mailto address.
+
+The [Granite model](https://developers.cloudflare.com/workers-ai/models/granite-4.0-h-micro/) falls under the [standard text generation limit](https://developers.cloudflare.com/workers-ai/platform/limits/) of 300 requests per minute. The free account also has a shared daily allocation of 10,000 neurons. Commentary reuses model decisions for 15 minutes per outcome. The server allows up to four concurrent text requests and can fall back to rules. Voice has a separate app limit of 100 short recordings per UTC day. At the [published Whisper rate](https://developers.cloudflare.com/workers-ai/platform/pricing/), 800 seconds would use approximately 622 neurons before any rounding. Check account usage, since model and platform limits can change.
 
 The standalone Docker workflow below is optional. It does not apply to the Worker deployment.
 
@@ -83,7 +89,10 @@ Next I would split the WebSocket load across servers and use a durable shared ev
 
 ## Local evidence from development
 
-- 14 automated tests passed, including two cloud adapter checks. Browser checks covered widths of 320, 390, 900 and 1440 pixels, signup, a pick, chat, Q&A, offline reload and recovery.
+- 17 automated tests passed, including push encryption, subscription expiry and voice limits. Browser checks covered widths of 320, 390, 900 and 1440 pixels, signup, a pick, chat, Q&A, offline reload and recovery.
+- After the bonus deployment, 50 live clients received 250 ordered events. The raw maximum was 1,722 ms. Six health checks before and after the run bounded the client clock lead at 1,591–1,685 ms, giving a conservative maximum delivery delay of 131 ms. Results vary with network conditions.
+- After fixing the push provider request, one run including connection setup exceeded the target (1,090 ms raw maximum, 1,156 ms upper bound). The same test then passed at 180 ms upper bound. Those runs did not distinguish replay from live delivery, so the cause of the outlier is unknown.
+- The revised test checks every sequence from the initial cursor, reports startup events separately, and times five shared balls after all sockets have joined. On the hosted app, balls 13088–13092 reached all 50 clients in order. No startup events were observed. Maximum raw delay was 154 ms with a clock offset range of −75 to 27 ms, giving an upper bound of 229 ms.
 - A 50-client loopback test received five consecutive deliveries per client, 250 total. The measured p95 was 16 ms and maximum was 17 ms in that run. The isolated load test excludes model traffic.
 - In an 80-second local AI test all 33 deliveries had model-selected wording by the final check. Local selection reuses one result per outcome. This was not a test of 33 independent inferences or hosted latency.
 - The hosted HTTPS app passed a fresh-session mobile check with offline reload and recovery. Docker is optional and untested. Long-term uptime and microphone and notification permissions remain device- and service-dependent.
