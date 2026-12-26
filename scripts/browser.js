@@ -19,12 +19,43 @@ try {
     if (m.type() === 'error') console.log(m.text())
   })
   page.setDefaultTimeout(6000)
+  await page.addInitScript(() => {
+    window.SpeechRecognition = class {
+      start() {
+        setTimeout(() => {
+          this.onresult({ results: [[{ transcript: 'Who is the top scorer?' }]] })
+          this.onend()
+        }, 30)
+      }
+      abort() {}
+    }
+  })
   await page.goto('http://127.0.0.1:' + app.server.address().port)
   await page.locator('.live.Live').waitFor()
   await page.evaluate(async () => {
     await document.fonts.ready
     await navigator.serviceWorker.ready
   })
+  // Exercise the deployed service-worker handler without displaying a desktop notification.
+  const [worker] = page.context().serviceWorkers()
+  const notice = await worker.evaluate(async () => {
+    const saved = self.registration.showNotification
+    let received
+    self.registration.showNotification = async (title, options) => {
+      received = { title, tag: options.tag, body: options.body }
+    }
+    try {
+      const event = new PushEvent('push', {
+        data: JSON.stringify({ title: 'Wicket · IND 55/2', body: 'Bowled!', seq: 99 })
+      })
+      event.waitUntil = () => {}
+      self.dispatchEvent(event)
+      return received
+    } finally {
+      self.registration.showNotification = saved
+    }
+  })
+  assert.deepEqual(notice, { title: 'Wicket · IND 55/2', body: 'Bowled!', tag: 'wicket-99' })
   const button = (name) => page.getByRole('button', { name, exact: true }).click()
   for (const width of [1440, 900, 390, 320]) {
     await page.setViewportSize({ width, height: width > 800 ? 950 : 844 })
@@ -48,6 +79,9 @@ try {
   await button('Send message')
   await page.getByText('Go India!').waitFor()
   await button('Ask AI')
+  await button('Voice question')
+  await page.getByText(/You asked/).waitFor()
+  await page.getByText(/Kohli leads/).waitFor()
   await button('Top scorer?')
   await page.getByText(/Kohli leads/).waitFor()
   await button('Match centre')
