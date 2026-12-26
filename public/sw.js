@@ -1,10 +1,12 @@
-const version = 'krikbuzz-v1'
+const version = 'krikbuzz-v2'
 const shell = [
   '/',
   '/main.js',
   '/main.css',
   '/stadium.jpg',
   '/ball.svg',
+  '/icon-192.png',
+  '/icon-512.png',
   '/manifest.webmanifest',
   '/plus-jakarta-sans-latin-wght-normal.woff2'
 ]
@@ -38,12 +40,14 @@ self.addEventListener('fetch', (e) => {
     e.request.method !== 'GET'
   )
     return
-  e.respondWith(
-    fetch(e.request)
-      .then((res) => {
-        if (res.ok) caches.open(version).then((c) => c.put(url.pathname, res.clone()))
-        return res
-      })
-      .catch(() => caches.match(url.pathname))
-  )
+  // Clone before the page can consume the response. Never cache API responses.
+  const network = fetch(e.request)
+  e.waitUntil(network.then((res) => {
+    if (!res.ok) return
+    const copy = res.clone()
+    return caches.open(version).then((cache) => cache.put(url.pathname, copy))
+  }).catch(() => {}))
+  e.respondWith(network.then(async (res) =>
+    res.ok ? res : (await caches.match(url.pathname)) || res
+  ).catch(() => caches.match(url.pathname)))
 })
