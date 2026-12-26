@@ -1,6 +1,14 @@
 # Krikbuzz Live architecture
 
-## Single-instance design
+## Cloudflare runtime
+
+The static React bundle is served by Workers Assets. Requests to `/api/*` and `/ws` reach a single SQLite-backed Durable Object named `demo`. [cloud/worker.js](cloud/worker.js) runs the timer, broadcasts events and requests classification through the Workers AI binding. The object owns the match clock even when there are no spectators. A 12-second persistent alarm can restart the timer after eviction. Both paths check the last ball timestamp before advancing. Interruptions can delay a ball. The deployed clock targets 1.5 seconds. The local Node server below has its own 2.4-second clock.
+
+The two runtimes share the cricket engine, authorization, routes, prediction settlement, question rules and response validation. [cloud/storage.js](cloud/storage.js) writes each delivery immediately into a page of up to 128 records and records the selected commentary variant. A synchronous transaction also settles predictions and saves a score checkpoint every 32 deliveries or at the end of an innings. On restart it reloads the last checkpoint and applies later events in order. Never rearrange persisted event fields or commentary variant IDs without a data migration.
+
+The target clock creates at most 57,600 scheduled balls per day under normal operation. With 7,200 alarm schedules, 1,800 regular checkpoints, innings boundaries and commentary patches, expected simulator usage is roughly 68,000 SQL rows written per day before fan activity. This is an estimate. Check actual usage in the Cloudflare dashboard. Admin simulation, users, model errors and other applications on the same account consume additional quota. If the daily AI allowance runs out, fallback rules continue. Exhausting the database allowance can interrupt the service. WebSocket reconnect should always supply the last applied sequence. Replaying months of history from zero can be expensive even with grouped reads.
+
+## Standalone Node design
 
 ```mermaid
 flowchart TD

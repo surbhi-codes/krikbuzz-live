@@ -2,6 +2,8 @@
 
 Use simple English. Explain what the code actually does. If you have not tested something, say so. Your screenshot says the interview starts from the three lines you submit. Practise those last.
 
+**Important deployment update.** The local Node version below uses a 2.4-second timer. The [public app](https://krikbuzz-live.matchdesk-42156e.workers.dev/) runs on Cloudflare Workers. One Durable Object owns the 1.5-second clock, persistent SQLite pages and socket list. A 12-second alarm helps recover the timer. Every ball is saved, with a score checkpoint every 32 deliveries and at each innings end. A restart replays the tail after that checkpoint. IBM Granite on Workers AI selects vetted wording, classifies fan questions and moderates chat. Wording choices are reused by outcome for 15 minutes. Cloudflare does not need the local Node process or your laptop. Read [the cloud runtime](cloud/worker.js) and [cloud storage](cloud/storage.js) before describing the public build.
+
 ## Step 1 · Run it and draw the journey of a ball
 
 Run `npm.cmd run dev` in the project folder. Open http://localhost:3000. Watch the over change. In a second tab open http://localhost:3000/api/matches/demo/balls?since=0 on a fresh database. On a long-running match use a recent sequence instead of zero.

@@ -1,6 +1,35 @@
-# Finish by December 26
+# Deployment checklist
 
-This is a plan based on the screenshots supplied with the project. Check the live portal for changes before acting. It lists Sunday, December 27 at 11:59 PM IST as the deadline, says links lock on submission and asks for availability through January 31. No publication or submission has been made.
+The hosted demo is [Krikbuzz Live](https://krikbuzz-live.matchdesk-42156e.workers.dev/). It has its own database. The service remains deployed when the laptop is off. No scheduled shutdown is configured. The public URL has already been created. Use the deployment steps only for a new setup or a reviewed update.
+
+### Competition checks on December 26, 2026
+
+| Requirement | Evidence and remaining checks |
+| --- | --- |
+| M1 · Authorization | Tested signup with an attempted admin role, login, 403 for fan simulation, logout and 401 for the revoked session on HTTPS. Admin simulation succeeds in isolated tests. No shared production admin credentials. |
+| M2 · Scoring | Recomputed the first 283 public deliveries. Scores, legal counts, overs, run rates, batters, bowlers and next pick matched after two completed innings. |
+| M3 · Realtime | Tested secure WebSocket replay against the HTTP history. Validate with `npm.cmd run load -- https://krikbuzz-live.matchdesk-42156e.workers.dev`. Keep both raw latency and clock offset in any report. |
+| M4 · Predictions | Duplicate rejection, live standings and settling points verified in tests. Checked the public leaderboard and invalid input without adding artificial scores. |
+| M5 · Chat | Local cloud emulator verified five allowed attempts in ten seconds and 429 on the sixth, plus 422 for abuse. The hosted AI classified synthetic cheering and abuse correctly in a separate check. No public chat messages were posted during validation. |
+| M6 · AI | The hosted answer to "Who is the top scorer?" used the model and scorecard. A future result was refused. The first 237 post-seed events had model-selected lines when checked. Reusing a verified template choice is distinct from issuing 237 inference requests. |
+| M7 · UX | Fresh mobile browser session received live updates, reloaded offline, displayed both scorecard tables and reconnected. |
+| Optional | Verified a hosted innings recap with three model-prioritized highlights. Offline scorecard passed. Voice and open-tab notifications depend on device permissions. Two-server Redis and closed-app Web Push are absent. |
+
+These checks are samples. They do not establish future uptime or the organizer's score. Recheck the live link before locking the submission.
+
+## Cloudflare Workers Free
+
+1. Use a Workers Free account with an available workers.dev subdomain. No GitHub integration or external LLM key is required. Confirm the account is on Free and check its existing usage before deploying.
+2. Run `npm.cmd ci`, `npm.cmd test`, `npm.cmd run cloud:check`. For a local test use `npm.cmd run cloud:dev`, then `npm.cmd run load -- http://127.0.0.1:8787` from a second terminal.
+3. Sign in using `npx.cmd wrangler login --use-keyring`. Review the account and permissions in the browser. If needed, register the free workers.dev subdomain in Workers & Pages. Verify the Worker name is available. Publish with `npm.cmd run cloud:deploy`. The deployment includes the static web assets, the match object, and the AI binding. Keep the match object migration and the same Worker name on later upgrades.
+4. Open the HTTPS URL and verify /api/health, /api/matches/demo, multiple increasing sequence numbers, a working secure WebSocket, and a non-null AI lastSuccess after model inference. Test `npm.cmd run load -- https://YOUR-HOST` from a machine with an accurate clock. Watch for recovery after reconnecting without a full page reload.
+5. Keep the service deployed and the account active through January 31, 2027. Check daily request counts, duration, rows read, rows written, storage and AI usage. Free limits are shared across the account. This plan has no uptime guarantee. If an alarm is interrupted, check the match sequence and logs. Never delete the Durable Object or rename the binding to fix an outage.
+
+See [Durable Object quotas](https://developers.cloudflare.com/durable-objects/platform/pricing/), [alarm behaviour](https://developers.cloudflare.com/durable-objects/api/alarms/) and [AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/).
+
+The standalone Docker workflow below is optional. It does not apply to the Worker deployment.
+
+This is a plan based on the screenshots supplied with the project. Check the live portal for changes before acting. It lists Sunday, December 27 at 11:59 PM IST as the deadline, says links lock on submission and asks for availability through January 31.
 
 ## December 23 · Understand the working local build
 
@@ -54,7 +83,7 @@ Next I would split the WebSocket load across servers and use a durable shared ev
 
 ## Local evidence from development
 
-- 12 automated tests passed. Browser checks covered widths of 320, 390, 900 and 1440 pixels, signup, a pick, chat, Q&A, offline reload and recovery.
+- 14 automated tests passed, including two cloud adapter checks. Browser checks covered widths of 320, 390, 900 and 1440 pixels, signup, a pick, chat, Q&A, offline reload and recovery.
 - A 50-client loopback test received five consecutive deliveries per client, 250 total. The measured p95 was 16 ms and maximum was 17 ms in that run. The isolated load test excludes model traffic.
 - In an 80-second local AI test all 33 deliveries had model-selected wording by the final check. Local selection reuses one result per outcome. This was not a test of 33 independent inferences or hosted latency.
-- Docker, public HTTPS, incognito on the deployed host, uptime through January, and full browser permission flows remain to be verified.
+- The hosted HTTPS app passed a fresh-session mobile check with offline reload and recovery. Docker is optional and untested. Long-term uptime and microphone and notification permissions remain device- and service-dependent.
