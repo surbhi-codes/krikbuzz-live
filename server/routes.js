@@ -31,6 +31,7 @@ export async function installRoutes({ app, api, env, store, ai, tick, room, push
       chat: store.comments(),
       leaderboard: store.board(),
       ai: ai.status(),
+      cloudVoice: Boolean(env.AI?.run),
       user: req.user || null
     })
   )

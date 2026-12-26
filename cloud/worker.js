@@ -3,6 +3,7 @@ import { createAI, lines } from '../server/ai.js'
 import { recap } from '../server/cricket.js'
 import { cloudStore } from './storage.js'
 import { createPush } from '../server/push.js'
+import { voiceHandler } from './voice.js'
 import { cursorOf, makeRouter } from './routes.js'
 
 // Leave scheduling headroom under the three-second delivery requirement.
@@ -29,6 +30,7 @@ export class Match extends DurableObject {
     this.ai = createAI(null, env.AI_MODEL, null, 5000, env.AI)
     this.store = cloudStore(ctx.storage)
     this.push = createPush(this.store.sql, env)
+    this.voice = voiceHandler(this.store.sql, env.AI)
     ctx.blockConcurrencyWhile(async () => {
       this.handle = await makeRouter({
         env,
@@ -163,6 +165,8 @@ export class Match extends DurableObject {
     const url = new URL(request.url)
     try {
       if (url.pathname === '/ws') return this.connect(request, url)
+      if (url.pathname === '/api/matches/demo/voice' && request.method === 'POST')
+        return await this.voice(request)
       return await this.handle(request, url)
     } catch (e) {
       console.error('Match request failed', e.message)
